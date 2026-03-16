@@ -1,5 +1,5 @@
 
-English | [中文](./README.md)
+English | [中文](./readme.md)
 
 # FrameMind - Private AI Video Asset Analysis System
 
