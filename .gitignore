@@ -1,0 +1,36 @@
+# 环境变量
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.so
+.Python
+venv/
+env/
+ENV/
+
+# 日志
+*.log
+logs/
+
+# 临时文件
+temp_*.jpg
+frames_*/
+*.tmp
+
+# 数据库文件（保留目录结构，忽略实际数据）
+data/mariadb/*
+!data/mariadb/.gitkeep
+data/meilisearch/*
+!data/meilisearch/.gitkeep
+
+# IDE配置
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 系统文件
+.DS_Store
+Thumbs.db

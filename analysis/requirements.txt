@@ -1,0 +1,6 @@
+pymysql==1.1.2
+openai==1.62.0
+opencv-python-headless==4.13.0.92
+meilisearch==0.40.0
+numpy==2.2.4
+sentence-transformers==3.3.1

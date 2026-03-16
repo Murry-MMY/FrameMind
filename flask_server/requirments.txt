@@ -1,0 +1,4 @@
+Flask==3.0.3
+pymysql==1.1.2
+meilisearch==0.40.0
+flask-cors==4.0.0

@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>视频搜索</title>
+    <link rel="stylesheet" href="bulma.min.css">
+    <style>
+        /* 全局微调 */
+        .section {
+            padding: 2rem 1.5rem;
+        }
+        /* 标题与统计栏同一行 */
+        .title-level {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+        }
+        .title-level .title {
+            margin-bottom: 0;
+        }
+        /* 统计信息默认样式（电脑端） */
+        .stats {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: #f5f5f5;
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            font-size: 1rem;
+        }
+        .stats-numbers {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.2rem;
+        }
+        #processing-text {
+            font-weight: 600;
+            font-style: italic;
+            color: #e67e22;
+            margin-left: 0.2rem;
+        }
+        /* 搜索框和按钮统一高度 */
+        .field.has-addons .control .input,
+        .field.has-addons .control .button {
+            height: 2.8em;
+            border-radius: 0.5rem;
+        }
+        .field.has-addons .control:first-child .input {
+            border-top-right-radius: 0;
+            border-bottom-right-radius: 0;
+        }
+        .field.has-addons .control:last-child .button {
+            border-top-left-radius: 0;
+            border-bottom-left-radius: 0;
+        }
+        /* 日期筛选行 */
+        .filter-row {
+            display: flex;
+            flex-wrap: nowrap;
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+            align-items: center;
+        }
+        .filter-row .field {
+            flex: 1 1 0;
+            min-width: 100px;
+        }
+        .filter-row .field.filter-buttons {
+            flex: 0 0 auto;
+            min-width: auto;
+        }
+        .filter-row .control {
+            width: 100%;
+        }
+        .filter-row .button {
+            height: 2.8em;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        /* 排序行 */
+        .sort-row {
+            display: flex;
+            flex-wrap: nowrap;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+            align-items: center;
+        }
+        .sort-row .buttons {
+            margin-bottom: 0;
+            flex-wrap: nowrap;
+        }
+        .sort-row .button {
+            height: 2.4em;
+            font-size: 0.9rem;
+        }
+        /* 卡片网格 */
+        #results {
+            margin-top: 2rem;
+        }
+        .video-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        .video-grid-item {
+            width: 100%;
+            margin-bottom: 1rem;
+        }
+        .video-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid #e0e0e0;
+            border-radius: 12px;
+            overflow: hidden;
+            background: white;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .video-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.1);
+        }
+        .card-image {
+            aspect-ratio: 3 / 4;
+            overflow: hidden;
+            width: 100%;
+            background: #f0f0f0;
+        }
+        .thumbnail {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .card-content {
+            padding: 0.75rem;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .card-content .title {
+            font-size: 1rem;
+            font-weight: 600;
+            line-height: 1.4;
+            margin-bottom: 0.3rem;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: normal;
+        }
+        .card-content .subtitle {
+            font-size: 0.85rem;
+            color: #666;
+            line-height: 1.4;
+            margin-bottom: 0.3rem;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: normal;
+        }
+        .date-line {
+            font-size: 0.7rem;
+            color: #999;
+            margin-top: auto;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* 响应式列数 */
+        @media screen and (max-width: 768px) {
+            .video-grid-item {
+                width: calc(50% - 0.5rem);
+            }
+            .filter-row {
+                flex-wrap: wrap;
+            }
+            .filter-row .field:nth-child(1),
+            .filter-row .field:nth-child(2),
+            .filter-row .field:nth-child(3) {
+                flex: 1 1 calc(33.33% - 0.34rem);
+                min-width: 0;
+            }
+            .filter-row .field:nth-child(4) {
+                flex: 1 1 100%;
+                margin-top: 0.5rem;
+            }
+            .filter-row .button {
+                width: 100%;
+            }
+            .sort-row {
+                flex-wrap: wrap;
+            }
+            .sort-row .label {
+                width: 100%;
+            }
+            .sort-row .buttons {
+                width: 100%;
+                justify-content: space-between;
+            }
+            .sort-row .button {
+                flex: 1;
+            }
+            .title-level {
+                flex-direction: row;
+                align-items: center;
+                gap: 0.5rem;
+            }
+            .stats {
+                display: flex;
+                flex-direction: column;
+                align-items: flex-start;
+                width: auto;
+                padding: 0.5rem 0.75rem;
+                border-radius: 1rem;
+                gap: 0.25rem;
+            }
+            .stats .icon {
+                display: none;
+            }
+            .stats-numbers {
+                width: 100%;
+                justify-content: center;
+                font-size: 0.9rem;
+                gap: 0.25rem;
+                flex-wrap: wrap;
+            }
+        }
+        @media screen and (min-width: 769px) and (max-width: 1023px) {
+            .video-grid-item {
+                width: calc(33.33% - 0.67rem);
+            }
+        }
+        @media screen and (min-width: 1024px) {
+            .video-grid-item {
+                width: calc(20% - 0.8rem);
+            }
+        }
+
+    </style>
+</head>
+<body>
+<section class="section">
+    <div class="container">
+        <!-- 标题和统计信息合并为一行 -->
+        <div class="title-level">
+            <h1 class="title">视频事件搜索</h1>
+            <div id="stats-bar" class="stats">
+                <span class="icon is-small">📊</span>
+                <span>已分析视频：</span>
+                <span class="stats-numbers">
+                    <span id="processed-count" class="has-text-weight-bold has-text-info">0</span>
+                    <span>/</span>
+                    <span id="total-count" class="has-text-weight-bold">0</span>
+                    <span id="processing-text"></span>
+                </span>
+            </div>
+        </div>
+
+        <!-- 搜索框 -->
+        <div class="field has-addons">
+            <div class="control is-expanded">
+                <input class="input" type="text" id="search-box" placeholder="空格代表或，逗号代表与">
+            </div>
+            <div class="control">
+                <button class="button is-primary" onclick="search()">搜索</button>
+            </div>
+        </div>
+
+        <!-- 时间筛选行 -->
+        <div class="filter-row">
+            <div class="field">
+                <label class="label is-small">起始日期</label>
+                <div class="control">
+                    <input class="input" type="date" id="start-date">
+                </div>
+            </div>
+            <div class="field">
+                <label class="label is-small">结束日期</label>
+                <div class="control">
+                    <input class="input" type="date" id="end-date">
+                </div>
+            </div>
+            <div class="field">
+                <label class="label is-small">场景类型</label>
+                <div class="control">
+                    <div class="select">
+                        <select id="scene-type">
+                            <option value="">全部场景</option>
+                            <option value="car_driving">car_driving</option>
+                            <option value="rv_living">rv_living</option>
+                            <option value="landscape">landscape</option>
+                            <option value="other">other</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="field filter-buttons">
+                <div class="control" style="display: flex; gap: 0.5rem;">
+                    <button class="button is-info" onclick="search()">应用筛选</button>
+                    <button class="button is-light" onclick="clearFilters()">清空</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 排序行 -->
+        <div class="sort-row">
+            <span class="label is-small">排序：</span>
+            <div class="buttons">
+                <button class="button is-primary" id="sort-relevance" onclick="setSort('relevance')">相关度</button>
+                <button class="button is-light" id="sort-date-asc" onclick="setSort('date_asc')">日期 ↑</button>
+                <button class="button is-light" id="sort-date-desc" onclick="setSort('date_desc')">日期 ↓</button>
+            </div>
+        </div>
+
+        <!-- 搜索结果 -->
+        <div id="results" class="columns is-multiline"></div>
+    </div>
+</section>
+
+<script src="index.min.js"></script>
+<script>
+    const client = new meilisearch.MeiliSearch({
+        host: window.location.origin + '/api',
+        apiKey: 'soeingzsliengifjekd'
+    });
+    const index = client.index('video_events');
+
+    const placeholderSvg = 'data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22250%22%20height%3D%22150%22%20viewBox%3D%220%200%20250%20150%22%3E%3Crect%20width%3D%22250%22%20height%3D%22150%22%20fill%3D%22%23f0f0f0%22%2F%3E%3Ctext%20x%3D%2250%25%22%20y%3D%2250%25%22%20dominant-baseline%3D%22middle%22%20text-anchor%3D%22middle%22%20font-family%3D%22sans-serif%22%20font-size%3D%2214%22%20fill%3D%22%23999%22%3E%E7%BC%A9%E7%95%A5%E5%9B%BE%E6%9A%82%E6%97%A0%3C%2Ftext%3E%3C%2Fsvg%3E';
+
+    // 存储上次搜索条件
+    const STORAGE_KEY = 'videoSearchFilters';
+    let currentSort = 'relevance'; // 默认相关度
+
+    function setSort(sortMode, skipSearch = false) {
+        currentSort = sortMode;
+        document.getElementById('sort-relevance').classList.remove('is-primary');
+        document.getElementById('sort-date-asc').classList.remove('is-primary');
+        document.getElementById('sort-date-desc').classList.remove('is-primary');
+        if (sortMode === 'relevance') {
+            document.getElementById('sort-relevance').classList.add('is-primary');
+        } else if (sortMode === 'date_asc') {
+            document.getElementById('sort-date-asc').classList.add('is-primary');
+        } else if (sortMode === 'date_desc') {
+            document.getElementById('sort-date-desc').classList.add('is-primary');
+        }
+        if (!skipSearch) search();
+    }
+
+    function loadFilters() {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+            try {
+                const filters = JSON.parse(saved);
+                document.getElementById('search-box').value = filters.query || '';
+                document.getElementById('start-date').value = filters.startDate || '';
+                document.getElementById('end-date').value = filters.endDate || '';
+                document.getElementById('scene-type').value = filters.sceneType || '';
+                if (filters.sort) setSort(filters.sort, true);
+                else setSort('relevance', true);
+            } catch (e) {
+                console.error('解析存储的条件失败', e);
+            }
+        } else {
+            setSort('relevance', true);
+        }
+    }
+
+    function saveFilters(query, startDate, endDate, sceneType) {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ query, startDate, endDate, sceneType, sort: currentSort }));
+    }
+
+    function clearFilters() {
+        document.getElementById('start-date').value = '';
+        document.getElementById('end-date').value = '';
+        document.getElementById('scene-type').value = '';
+        search();
+    }
+
+    function buildFilter(startDate, endDate, sceneType) {
+        const filters = [];
+        if (startDate) filters.push(`shoot_date >= "${startDate}"`);
+        if (endDate) filters.push(`shoot_date <= "${endDate}"`);
+        if (sceneType) filters.push(`scene_type = "${sceneType}"`);
+        return filters.length > 0 ? filters : undefined;
+    }
+
+    async function updateStats() {
+        try {
+            const response = await fetch('/stats');
+            const data = await response.json();
+            if (data.error) {
+                console.error('统计接口错误:', data.error);
+                return;
+            }
+            document.getElementById('processed-count').textContent = data.processed;
+            document.getElementById('total-count').textContent = data.total;
+            const processingSpan = document.getElementById('processing-text');
+            if (data.is_processing) {
+                processingSpan.textContent = '分析中';
+            } else {
+                processingSpan.textContent = '';
+            }
+        } catch (error) {
+            console.error('获取统计失败:', error);
+        }
+    }
+
+    async function search() {
+        const query = document.getElementById('search-box').value;
+        const startDate = document.getElementById('start-date').value;
+        const endDate = document.getElementById('end-date').value;
+        const sceneType = document.getElementById('scene-type').value;
+
+        saveFilters(query, startDate, endDate, sceneType);
+
+        const searchParams = { limit: 100 };
+        const filter = buildFilter(startDate, endDate, sceneType);
+        if (filter) searchParams.filter = filter;
+
+        // 排序
+        if (currentSort === 'date_asc') {
+            searchParams.sort = ['shoot_date:asc'];
+        } else if (currentSort === 'date_desc') {
+            searchParams.sort = ['shoot_date:desc'];
+        }
+
+        // 检测是否使用逗号（中英文）或 & 作为分隔符（AND 模式）
+        if (/[,，&]/.test(query)) {
+            const terms = query.split(/[,，&]+/).map(t => t.trim()).filter(t => t !== '');
+            if (terms.length > 0) {
+                const andQuery = terms.join(' ');
+                searchParams.matchingStrategy = 'all';
+                try {
+                    const results = await index.search(andQuery, searchParams);
+                    displayResults(results.hits);
+                } catch (error) {
+                    console.error('搜索出错:', error);
+                    document.getElementById('results').innerHTML = '<div class="column is-12"><p class="has-text-centered has-text-danger">搜索失败，请稍后重试</p ></div>';
+                }
+            } else {
+                search();
+            }
+        } else {
+            try {
+                const results = await index.search(query, searchParams);
+                displayResults(results.hits);
+            } catch (error) {
+                console.error('搜索出错:', error);
+                document.getElementById('results').innerHTML = '<div class="column is-12"><p class="has-text-centered has-text-danger">搜索失败，请稍后重试</p ></div>';
+            }
+        }
+    }
+
+    function displayResults(hits) {
+        const container = document.getElementById('results');
+        container.innerHTML = '';
+        if (hits.length === 0) {
+            container.innerHTML = '<p class="has-text-centered">未找到相关视频</p >';
+            return;
+        }
+        const grid = document.createElement('div');
+        grid.className = 'video-grid';
+
+        hits.forEach(hit => {
+            const item = document.createElement('div');
+            item.className = 'video-grid-item';
+            const thumbUrl = `/thumbnails/${hit.thumbnail}`;
+            item.innerHTML = `
+                <div class="video-card" onclick="playVideo('${hit.video_relpath}', ${hit.start_sec})">
+                    <div class="card-image">
+                        < img src="${thumbUrl}" class="thumbnail" onerror="this.src='${placeholderSvg}'">
+                    </div>
+                    <div class="card-content">
+                        <div class="title">${hit.summary || '无摘要'}</div>
+                        <div class="subtitle">${hit.description || ''}</div>
+                        <div class="date-line">📅 ${hit.shoot_date || '未知日期'}</div>
+                    </div>
+                </div>
+            `;
+            grid.appendChild(item);
+        });
+        container.appendChild(grid);
+    }
+
+    function playVideo(videoRelPath, startSec) {
+        if (!videoRelPath) {
+            alert('视频路径不存在，请检查数据');
+            return;
+        }
+        const url = `/play?path=${encodeURIComponent(videoRelPath)}&t=${startSec}`;
+        window.open(url, '_blank');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+        loadFilters();
+        updateStats();
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) search();
+    });
+    setInterval(updateStats, 30000);
+
+</script>
+</body>
+</html>

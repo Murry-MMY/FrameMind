@@ -1,0 +1,86 @@
+version: '3.8'
+
+networks:
+  v-search:
+    driver: bridge
+
+services:
+  mariadb:
+    image: mariadb:10.11
+    container_name: v-mariadb
+    restart: unless-stopped
+    environment:
+      - MYSQL_ROOT_PASSWORD=${MYSQL_ROOT_PASSWORD}
+      - MYSQL_DATABASE=${MYSQL_DATABASE:-video_analysis}
+      - MYSQL_USER=${MYSQL_USER:-streamlit}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+    volumes:
+      - ${MARIADB_DATA_DIR}:/var/lib/mysql
+    ports:
+      - "4307:3306"        # 宿主端口 4307 -> 容器 3306
+    networks:
+      - v-search
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.8
+    container_name: v-meilisearch
+    restart: unless-stopped
+    environment:
+      - MEILI_MASTER_KEY=${MEILI_MASTER_KEY}
+      - MEILI_ENV=production
+    volumes:
+      - ${MEILISEARCH_DATA_DIR}:/meili_data
+    ports:
+      - "4002:7700"        # 宿主端口 4002 -> 容器 7700
+    networks:
+      - v-search
+    command: meilisearch --master-key ${MEILI_MASTER_KEY} --env production
+
+  nginx:
+    image: nginx:alpine
+    container_name: v-nginx
+    restart: unless-stopped
+    volumes:
+      - ${NGINX_CONF_DIR}:/etc/nginx/conf.d:ro
+      - ${NGINX_HTML_DIR}:/usr/share/nginx/html:ro
+      - ${FRAME_ROOT_HOST}:${FRAME_ROOT_CONTAINER}:ro   # 挂载抽帧目录
+    ports:
+      - "4003:80"          # 宿主端口 4003 -> 容器 80
+    networks:
+      - v-search
+    depends_on:
+      - meilisearch
+      - video-server
+
+  video-server:
+    build: ./flask_server          # 需要编写 Dockerfile
+    container_name: v-player
+    restart: unless-stopped
+    environment:
+      - VIDEO_ROOT=${VIDEO_ROOT_CONTAINER}
+      - FRAME_ROOT=${FRAME_ROOT_CONTAINER}
+      - MYSQL_HOST=mariadb
+      - MYSQL_PORT=3306
+      - MYSQL_USER=${MYSQL_USER}
+      - MYSQL_PASSWORD=${MYSQL_PASSWORD}
+      - MYSQL_DATABASE=${MYSQL_DATABASE}
+      - MEILISEARCH_URL=http://meilisearch:7700
+      - MEILISEARCH_KEY=${MEILI_MASTER_KEY}
+      - FLASK_PORT=5000
+    volumes:
+      - ${VIDEO_ROOT_HOST}:${VIDEO_ROOT_CONTAINER}:ro
+      - ${FRAME_ROOT_HOST}:${FRAME_ROOT_CONTAINER}
+    ports:
+      - "4004:5000"        # 宿主端口 4004 -> 容器 5000
+    networks:
+      - v-search
+    depends_on:
+      mariadb:
+        condition: service_healthy
+      meilisearch:
+        condition: service_started
